@@ -62,6 +62,10 @@ resource "helm_release" "coder" {
         { name = "CODER_ACCESS_URL", value = local.coder_access_url },
         { name = "CODER_WILDCARD_ACCESS_URL", value = "*.${var.coder_domain}" },
         { name = "CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE", value = "false" },
+        # Prometheus metrics on container port 2112 ("prometheus-http"). Not on
+        # the Service or ingress; view ad hoc with:
+        #   kubectl -n coder port-forward deploy/coder 2112
+        { name = "CODER_PROMETHEUS_ENABLE", value = "true" },
       ]
 
       # Traefik is the only public entry point; coderd serves plain HTTP inside
