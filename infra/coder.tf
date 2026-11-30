@@ -84,10 +84,12 @@ resource "helm_release" "coder" {
         }
       }
 
-      # coderd idles at ~5m CPU. Keep the request small: with a single node
-      # (max=1), a rolling update needs room for a second coderd pod.
+      # coderd idles at ~5m CPU and ~550Mi RSS. Keep the CPU request small: with
+      # a single node (max=1), a rolling update needs room for a second coderd
+      # pod. Keep the memory request above actual RSS so coderd isn't an early
+      # eviction candidate under node memory pressure.
       resources = {
-        requests = { cpu = "100m", memory = "512Mi" }
+        requests = { cpu = "100m", memory = "768Mi" }
         limits   = { memory = "2Gi" }
       }
     }
