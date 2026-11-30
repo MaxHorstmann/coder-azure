@@ -144,3 +144,9 @@ variable "letsencrypt_server" {
   type        = string
   default     = "https://acme-v02.api.letsencrypt.org/directory"
 }
+
+variable "otel_collector_chart_version" {
+  description = "OpenTelemetry Collector Helm chart version (https://open-telemetry.github.io/opentelemetry-helm-charts)."
+  type        = string
+  default     = "0.184.0"
+}

@@ -66,6 +66,10 @@ resource "helm_release" "coder" {
         # the Service or ingress; view ad hoc with:
         #   kubectl -n coder port-forward deploy/coder 2112
         { name = "CODER_PROMETHEUS_ENABLE", value = "true" },
+        # Export traces over OTLP/gRPC to the in-cluster collector
+        # (observability.tf).
+        { name = "CODER_TRACE_ENABLE", value = "true" },
+        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = local.otel_collector_otlp_grpc },
       ]
 
       # Traefik is the only public entry point; coderd serves plain HTTP inside
