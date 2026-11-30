@@ -84,8 +84,10 @@ resource "helm_release" "coder" {
         }
       }
 
+      # coderd idles at ~5m CPU. Keep the request small: with a single node
+      # (max=1), a rolling update needs room for a second coderd pod.
       resources = {
-        requests = { cpu = "250m", memory = "512Mi" }
+        requests = { cpu = "100m", memory = "512Mi" }
         limits   = { memory = "2Gi" }
       }
     }
