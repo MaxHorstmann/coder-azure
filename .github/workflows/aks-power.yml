@@ -1,0 +1,52 @@
+name: aks-power
+
+# Manually stop or start the AKS cluster to save the node VM cost while it's
+# idle. Power state is operational, not part of the Terraform config.
+# Note: terraform.yml can't plan/apply while the cluster is stopped (the
+# kubernetes/helm providers need the API server), so start it first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do with the cluster"
+        type: choice
+        options: [stop, start]
+        default: stop
+
+# Share the lock with terraform.yml so this never lands mid-apply.
+concurrency:
+  group: terraform-state
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC login to Azure
+
+env:
+  RESOURCE_GROUP: rg-coder-centralus
+  CLUSTER: aks-coder
+
+jobs:
+  power:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set power state
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          state=$(az aks show -g "$RESOURCE_GROUP" -n "$CLUSTER" --query powerState.code -o tsv)
+          echo "Current power state: $state, requested: $ACTION"
+          if [[ "$ACTION" == "stop" && "$state" == "Running" ]]; then
+            az aks stop -g "$RESOURCE_GROUP" -n "$CLUSTER"
+          elif [[ "$ACTION" == "start" && "$state" == "Stopped" ]]; then
+            az aks start -g "$RESOURCE_GROUP" -n "$CLUSTER"
+          else
+            echo "Nothing to do."
+          fi
